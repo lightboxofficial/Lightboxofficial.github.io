@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NoTificians无闻小站 · 路由入口</title>
+<meta name="description" content="NoTificians 无闻小站路由入口：官网、Deepsilence 引擎、EaseChat">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  color:#fff;
+  background:#0b0d12 center/cover no-repeat fixed;
+  background-image:linear-gradient(120deg,#101420,#1a1f2e 45%,#0b0d12);
+  padding:24px;
+}
+.router{
+  width:100%;
+  max-width:820px;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:16px;
+}
+.router-card{
+  display:block;
+  padding:22px 20px;
+  border-radius:18px;
+  text-decoration:none;
+  color:#fff;
+  background:rgba(255,255,255,0.06);
+  border:1px solid rgba(255,255,255,0.12);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  transition:transform .25s ease,background .25s ease,border-color .25s ease;
+}
+.router-card:hover{
+  transform:translateY(-4px);
+  background:rgba(255,255,255,0.1);
+  border-color:rgba(255,255,255,0.22);
+}
+.router-card h2{
+  font-size:17px;
+  font-weight:600;
+  margin-bottom:8px;
+  letter-spacing:.4px;
+}
+.router-card p{
+  font-size:13px;
+  line-height:1.7;
+  color:rgba(255,255,255,0.62);
+}
+.router-card .path{
+  display:inline-block;
+  margin-top:14px;
+  font-size:12px;
+  color:rgba(255,255,255,0.45);
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+.router-title{
+  grid-column:1/-1;
+  text-align:center;
+  margin-bottom:8px;
+}
+.router-title h1{
+  font-size:22px;
+  font-weight:600;
+  letter-spacing:2px;
+}
+.router-title span{
+  display:block;
+  margin-top:8px;
+  font-size:13px;
+  color:rgba(255,255,255,0.5);
+  letter-spacing:1px;
+}
+</style>
+</head>
+<body>
+  <div class="router">
+    <div class="router-title">
+      <h1>NoTificians 无闻小站</h1>
+      <span>求索既无止，何处是归途</span>
+    </div>
+    <a class="router-card" href="website/">
+      <h2>官网 · Website</h2>
+      <p>主页的多个版本：原汁原味首页、复杂版本、简化版本。</p>
+      <span class="path">/website/</span>
+    </a>
+    <a class="router-card" href="deepsilence/">
+      <h2>Deepsilence · 窗口引擎</h2>
+      <p>OriginalDeepsilenceHeart（ODH）窗口引擎：排版、指令与事件三件套驱动。</p>
+      <span class="path">/deepsilence/</span>
+    </a>
+    <a class="router-card" href="easechat/">
+      <h2>EaseChat</h2>
+      <p>独立聊天模块，正在建设中。</p>
+      <span class="path">/easechat/</span>
+    </a>
+  </div>
+</body>
+</html>

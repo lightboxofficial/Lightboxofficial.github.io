@@ -3,34 +3,35 @@
   "name": "ODH 事件定义",
   "about": "每个事件是一段指令序列。root 事件在引擎启动时自动执行；其他事件可在 HTML 中通过 parent.ODH.runEvent('事件名') 调用，解析后转化为指令执行。",
   "events": {
-    "root": [
-      "window(welcome)",
-      "notify('OriginalDeepsilenceHeart (ODH) 已就绪')"
+    "root": [],
+    "openDesktop": [
+      "window(desktop)"
+    ],
+    "openTestWindow": [
+      "window(test)"
     ],
     "openWelcome": [
       "window(welcome)"
     ],
+
+    "openSettings": [
+      "notif('「系统设置」功能开发中，敬请期待', 'info', '系统设置')"
+    ],
+    "openControl": [
+      "notif('「控制中心」功能开发中，敬请期待', 'info', '控制中心')"
+    ],
+    "openBlog": [
+      "notif('「博客社区」功能开发中，敬请期待', 'info', '博客社区')"
+    ],
+    "openCustom": [
+      "notif('「自定义」功能开发中，敬请期待', 'info', '自定义')"
+    ],
+
     "notifyDemo": [
       "notify('来自 events.json 事件的通知')"
     ],
     "resetWallpaper": [
       "setwall()"
-    ],
-
-    "openDesktop": [
-      "notif('应用桌面功能开发中，敬请期待', 'info', '应用桌面', 2600)"
-    ],
-    "openSettings": [
-      "dialog('系统设置面板尚未开放', 'info', '系统设置')"
-    ],
-    "openControl": [
-      "dialog('控制中心即将上线', 'warn', '控制中心')"
-    ],
-    "openBlog": [
-      "notif('博客社区正在建设中', 'info', '博客社区', 2600)"
-    ],
-    "openCustom": [
-      "dialog('自定义面板暂未启用', 'info', '自定义')"
     ],
 
     "dialogInfo": [

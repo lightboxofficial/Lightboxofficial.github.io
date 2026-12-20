@@ -215,7 +215,8 @@
       minWidth: num(base.minWidth, 320),
       minHeight: num(base.minHeight, 220),
       resizable: base.resizable !== false,
-      draggable: base.draggable !== false
+      draggable: base.draggable !== false,
+      mode: base.mode === 'fullscreen' ? 'fullscreen' : 'window'
     };
 
     var sb = raw.sidebar || {};
@@ -428,6 +429,21 @@
     var vw = global.innerWidth;
     var vh = global.innerHeight;
 
+    /* 全屏图层：始终铺满视口，不读取本地记忆的尺寸/位置 */
+    if (b.mode === 'fullscreen') {
+      return {
+        x: 0,
+        y: 0,
+        w: vw,
+        h: vh,
+        title: b.title,
+        opacity: clamp(num(b.opacity, 1), 0.2, 1),
+        radius: 0,
+        blur: clamp(num(b.blur, 30), 0, 60),
+        padding: 0
+      };
+    }
+
     var w = num(overrides.w, num(saved.w, b.width));
     var h = num(overrides.h, num(saved.h, b.height));
     w = clamp(w, b.minWidth, Math.max(b.minWidth, vw - 12));
@@ -457,6 +473,7 @@
 
   LBWindow.prototype.build = function () {
     var win = this.layout.win;
+    var hasNav = this.pages.length > 0;
 
     var el = document.createElement('section');
     el.className = 'lb-window';
@@ -481,10 +498,23 @@
         (f.step !== undefined ? ' step="' + f.step + '"' : '') + '></label>';
     }).join('');
 
+    var bodyHtml =
+      '<div class="lb-body">' +
+        '<div class="lb-layer lb-layer-frame"><iframe class="lb-frame" title="内容加载层" ' +
+          'sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe></div>' +
+      '</div>';
+
+    /* 全屏图层：无标题栏、无最小化/最大化/关闭、无窗口属性调节 */
+    if (win.mode === 'fullscreen') {
+      el.classList.add('lb-fullscreen');
+      el.innerHTML = bodyHtml;
+      return el;
+    }
+
     el.innerHTML =
       '<header class="lb-titlebar">' +
         '<div class="lb-cluster lb-cluster-left">' +
-          '<button class="lb-ibtn" data-act="sidebar" title="侧边栏" aria-label="侧边栏">' + ICONS.sidebar + '</button>' +
+          (hasNav ? '<button class="lb-ibtn" data-act="sidebar" title="侧边栏" aria-label="侧边栏">' + ICONS.sidebar + '</button>' : '') +
           '<button class="lb-ibtn" data-act="settings" title="窗口属性" aria-label="窗口属性">' + ICONS.settings + '</button>' +
         '</div>' +
         '<div class="lb-cluster lb-cluster-center">' +
@@ -515,10 +545,7 @@
         '</div>' +
       '</header>' +
 
-      '<div class="lb-body">' +
-        '<div class="lb-layer lb-layer-frame"><iframe class="lb-frame" title="内容加载层" ' +
-          'sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe></div>' +
-      '</div>' +
+      bodyHtml +
 
       ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map(function (dir) {
         return '<div class="lb-rz" data-dir="' + dir + '"></div>';
@@ -533,11 +560,23 @@
     var node = this.el.querySelector('.lb-wintitle');
     if (node) node.textContent = this.state.title;
     this.el.setAttribute('aria-label', this.state.title);
+    if (this.dockChip) this.dockChip.setAttribute('data-tip', this.state.title);
     this.syncInputs('title');
   };
 
   LBWindow.prototype.applyState = function () {
     var s = this.state;
+    if (this.layout.win.mode === 'fullscreen') {
+      this.el.style.left = '0px';
+      this.el.style.top = '0px';
+      this.el.style.width = '100%';
+      this.el.style.height = '100%';
+      this.el.style.setProperty('--lb-opacity', s.opacity);
+      this.el.style.setProperty('--lb-radius', '0px');
+      this.el.style.setProperty('--lb-blur', s.blur + 'px');
+      this.el.style.setProperty('--lb-pad', '0px');
+      return;
+    }
     this.el.style.left = Math.round(s.x) + 'px';
     this.el.style.top = Math.round(s.y) + 'px';
     this.el.style.width = Math.round(s.w) + 'px';
@@ -623,6 +662,9 @@
     this.el.addEventListener('pointerdown', function () {
       self.bringToFront();
     }, true);
+
+    /* 全屏图层没有标题栏与窗口控件，跳过其余交互绑定 */
+    if (!this.bar) return;
 
     this.bar.addEventListener('click', function (e) {
       var btn = e.target.closest('[data-act]');
@@ -795,6 +837,8 @@
   };
 
   LBWindow.prototype.bringToFront = function () {
+    /* 全屏图层固定在最底层，始终托在其他窗口之后 */
+    if (this.layout.win.mode === 'fullscreen') return;
     this.el.style.zIndex = ++Z_TOP;
     Kernel.focused = this;
   };
@@ -812,7 +856,7 @@
       this.state.x = 8;
       this.state.y = 8;
       this.state.w = global.innerWidth - 16;
-      this.state.h = global.innerHeight - 72;
+      this.state.h = global.innerHeight - 98;
     } else {
       this.maximized = false;
       this.el.classList.remove('lb-max');
@@ -832,14 +876,14 @@
     this.minimized = true;
     this.closePops();
     this.el.classList.add('lb-hidden');
-    Kernel.dockAdd(this);
+    Kernel.dockMark(this, true);
   };
 
   LBWindow.prototype.restore = function () {
     if (!this.minimized) return;
     this.minimized = false;
     this.el.classList.remove('lb-hidden');
-    Kernel.dockRemove(this);
+    Kernel.dockMark(this, false);
     this.bringToFront();
   };
 
@@ -1180,6 +1224,7 @@
           opacity: opts.opacity
         });
         windows.set(win.id, win);
+        if (layout.win.mode !== 'fullscreen') self.dockAdd(win);
         win.bringToFront();
         self.log('窗口 ' + layout.win.id + ' 已创建（排版：' + layout.name + '）', 'ok');
         return win;
@@ -1299,6 +1344,10 @@
 
     dockRemove: function (win) {
       UI.dockRemove(win);
+    },
+
+    dockMark: function (win, minimized) {
+      UI.dockMark(win, minimized);
     },
 
     /* ---------- 启动 ---------- */
@@ -1428,7 +1477,7 @@
 
       /* ---------- 底部应用启动器 ---------- */
       var apps = [
-        { id: 'desktop', label: '应用桌面', event: 'openDesktop',
+        { id: 'desktop', label: '应用桌面', event: 'openDesktop', toggle: 'desktop',
           svg: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 9h18"/><rect x="6" y="12" width="5" height="6" rx="1"/><rect x="13" y="12" width="5" height="6" rx="1"/>' },
         { id: 'settings', label: '系统设置', event: 'openSettings',
           svg: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>' },
@@ -1448,10 +1497,17 @@
           btn.style.animation = 'lbDockIconIn 0.4s ' + (0.08 * idx) + 's cubic-bezier(0.34, 1.56, 0.64, 1) both';
           btn.innerHTML = '<svg viewBox="0 0 24 24">' + app.svg + '</svg>';
           btn.addEventListener('click', function () {
-            Kernel.log('点击应用「' + app.label + '」，触发事件 ' + app.event, 'cmd');
-            Kernel.runEvent(app.event).then(function (n) {
-              Kernel.notify(app.label + ' 操作成功');
-            }).catch(function (err) {
+            /* 桌面类栏目：同一个按钮负责打开/关闭 */
+            if (app.toggle) {
+              var opened = windows.get(app.toggle);
+              if (opened) {
+                opened.close();
+                Kernel.log('关闭「' + app.label + '」', 'cmd');
+                return;
+              }
+            }
+            Kernel.log('点击应用「' + app.label + '」→ ' + app.event, 'cmd');
+            Kernel.runEvent(app.event).catch(function (err) {
               Kernel.notify(app.label + ' 操作失败：' + err.message, true);
               Kernel.log(err.message, 'err');
             });
@@ -1695,31 +1751,35 @@
     },
 
     dockAdd: function (win) {
-      var self = this;
       if (!this.el.dockWins || win.dockChip) return;
       var chip = document.createElement('button');
       chip.className = 'lb-dock-chip';
       chip.type = 'button';
-      chip.innerHTML = win.layout.win.icon + '<span></span>';
-      chip.lastChild.textContent = win.state.title;
+      chip.setAttribute('data-tip', win.state.title);
+      chip.innerHTML = win.layout.win.icon;
       chip.addEventListener('click', function () {
-        win.restore();
+        if (win.minimized) win.restore();
+        else win.bringToFront();
       });
       this.el.dockWins.appendChild(chip);
       win.dockChip = chip;
-      this.updateDockSep();
+      this.updateDockWins();
     },
 
     dockRemove: function (win) {
       if (win.dockChip && win.dockChip.parentNode) win.dockChip.parentNode.removeChild(win.dockChip);
       win.dockChip = null;
-      this.updateDockSep();
+      this.updateDockWins();
     },
 
-    updateDockSep: function () {
-      if (!this.el.dockSep) return;
-      var hasWins = this.el.dockWins && this.el.dockWins.children.length > 0;
-      this.el.dockSep.classList.toggle('lb-hide', !hasWins);
+    dockMark: function (win, minimized) {
+      if (win.dockChip) win.dockChip.classList.toggle('lb-min', !!minimized);
+    },
+
+    updateDockWins: function () {
+      if (!this.el.dockWins) return;
+      var has = this.el.dockWins.children.length > 0;
+      this.el.dockWins.classList.toggle('lb-empty', !has);
     }
   };
 
