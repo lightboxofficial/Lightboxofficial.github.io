@@ -13,28 +13,49 @@ body{
   justify-content:center;
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
   color:#fff;
-  background:#0b0d12;
-  background-image:linear-gradient(120deg,#101420,#1a1f2e 45%,#0b0d12);
+  background:#111;
+  background-size:cover;
+  background-position:center;
+  background-repeat:no-repeat;
+  background-attachment:fixed;
+  transition:background-image .5s ease;
   padding:24px;
 }
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  background:linear-gradient(180deg,rgba(0,0,0,0.45),rgba(0,0,0,0.6));
+  pointer-events:none;
+  z-index:0;
+}
 .placeholder{
+  position:relative;
+  z-index:1;
   text-align:center;
-  max-width:420px;
+  max-width:440px;
+  padding:32px 28px;
+  border-radius:18px;
+  background:rgba(20,20,26,0.62);
+  border:1px solid rgba(255,255,255,0.12);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
 }
 .placeholder h1{
   font-size:20px;
   font-weight:600;
   letter-spacing:2px;
   margin-bottom:12px;
+  text-shadow:0 2px 12px rgba(0,0,0,0.5);
 }
 .placeholder p{
   font-size:13px;
   line-height:1.8;
-  color:rgba(255,255,255,0.55);
+  color:rgba(255,255,255,0.6);
 }
 .placeholder a{
   display:inline-block;
-  margin-top:20px;
+  margin-top:22px;
   font-size:13px;
   color:rgba(255,255,255,0.7);
   text-decoration:none;
@@ -51,8 +72,32 @@ body{
 <body>
   <div class="placeholder">
     <h1>EaseChat</h1>
-    <p>独立聊天模块，正在建设中。</p>
+    <p>独立的聊天模块，正在建设中。</p>
     <a href="../">返回路由入口</a>
   </div>
+
+  <script>
+    async function loadBingWallpaper(){
+      const jsonUrl = "https://lightboxofficial.github.io/Bing-Wallpaper-Action/data/zh-CN_update.json";
+      try{
+        const resp = await fetch(jsonUrl);
+        const data = await resp.json();
+        if(data && data.images && data.images.length > 0){
+          const img = data.images[0];
+          const imgUrl = "https://cn.bing.com" + img.url;
+          const preload = new Image();
+          preload.onload = function(){
+            document.body.style.backgroundImage = `url(${imgUrl})`;
+          };
+          preload.src = imgUrl;
+          return;
+        }
+      }catch(e){
+        console.log('壁纸加载失败，使用默认背景');
+      }
+      document.body.style.background = '#111';
+    }
+    loadBingWallpaper();
+  </script>
 </body>
 </html>
